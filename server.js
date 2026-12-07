@@ -22,7 +22,8 @@ if (dev) {
     const urlMongo = "mongodb://localhost:27017/aoweb";
     mongoose.connect(urlMongo, { useNewUrlParser: true });
 } else {
-    const urlMongo = "";
+    const urlMongo = process.env.MONGO_URI || "";
+
     mongoose.connect(urlMongo, { useNewUrlParser: true });
 }
 
