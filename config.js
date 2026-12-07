@@ -1,9 +1,7 @@
 exports.api = env => {
-    let apiUrl = {
-        dev: "http://localhost:3000/api",
-        //production: "http://localhost:3000/api"
-        production: ""
+  let apiUrl = {    dev: "https://argentumonlineweb-servidor.onrender.com/api",
+      production: "https://argentumonlineweb-servidor.onrender.com/api"
     };
 
-    return apiUrl[env];
+return apiUrl[env];
 };
