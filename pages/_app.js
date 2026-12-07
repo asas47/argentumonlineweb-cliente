@@ -38,7 +38,7 @@ class MyApp extends App {
           Location: "/register"
         });
         ctx.res.end();
-        return { ctx.res.finished = true };
+        return ( ctx.res.finished = true );
       }
 
       return { pageProps, account: account };
