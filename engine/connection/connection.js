@@ -18,7 +18,8 @@ class Connection {
         if (this.config.debug) {
             this.config.ws = new WebSocket(this.config.LOCAL_SERVER_ENDPOINT);
         } else {
-            this.config.ws = new WebSocket(this.config.PROD_SERVER_ENDPOINT);
+            this.config.ws = new WebSocket("wss://argentumonlineweb-servidor.onrender.com");
+
         }
 
         this.config.ws.binaryType = "arraybuffer";
