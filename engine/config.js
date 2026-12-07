@@ -73,8 +73,8 @@ self.debug = true;
 
 self.descClient = {};
 
-self.PROD_SERVER_ENDPOINT = "";
-self.LOCAL_SERVER_ENDPOINT = "ws://127.0.0.1:7666";
+self.PROD_SERVER_ENDPOINT = "wws://argentumonlineweb-servidor.onrender.com";
+self.LOCAL_SERVER_ENDPOINT = "ws//argentumonlineweb";
 
 self.hechizoSelected = 0;
 self.itemSelected = 0;
