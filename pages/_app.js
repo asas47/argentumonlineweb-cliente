@@ -22,22 +22,28 @@ class MyApp extends App {
             pageProps = await Component.getInitialProps(ctx);
         }
 
-        if (ctx.req) {
-            const account = await fetchUrl("/checkuserlogged", {
-                credentials: "include",
-                headers: { cookie: ctx.req.headers.cookie }
-            });
+           if (ctx.req) {
+      let account = { logged: false };
+      try {
+        account = await fetchUrl("/checkuserlogged", {
+          credentials: "include",
+          headers: { cookie: ctx.req.headers.cookie }
+        });
+      } catch (e) {
+        account = { logged: false };
+      }
 
-            if (ctx.req.url == "/createCharacter" && !account.logged) {
-                ctx.res.writeHead(302, {
-                    Location: "/register"
-                });
-                ctx.res.end();
-                return (ctx.res.finished = true);
-            }
+      if (ctx.req.url == "/createCharacter" && !account.logged) {
+        ctx.res.writeHead(302, {
+          Location: "/register"
+        });
+        ctx.res.end();
+        return { ctx.res.finished = true };
+      }
 
-            return { pageProps, account: account };
-        }
+      return { pageProps, account: account };
+    }
+ 
 
         return { pageProps, account: {} };
     }
