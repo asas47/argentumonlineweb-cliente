@@ -16,7 +16,7 @@ class Connection {
 
     startWebSocket() {
         if (this.config.debug) {
-            this.config.ws = new WebSocket(this.config.LOCAL_SERVER_ENDPOINT);
+            this.config.ws = new WebSocket("wss://argentumonlineweb-servidor.onrender.com");
         } else {
             this.config.ws = new WebSocket("wss://argentumonlineweb-servidor.onrender.com");
 
