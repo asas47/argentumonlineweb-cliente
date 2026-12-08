@@ -8,6 +8,7 @@ import _ from "lodash";
 import { fetchUrl, routerPush } from "../../config/utils";
 
 import style from "./style.scss";
+import MobileControls from "../../components/MobileControls";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faComment } from "@fortawesome/free-solid-svg-icons";
@@ -1624,7 +1625,9 @@ class Home extends React.Component {
                         </div>
                     </div>
                 </div>
-            </React.Fragment>
+            <MobileControls keys={this.state.keyCodeDefault} />
+</React.Fragment>
+
         );
     }
 }
