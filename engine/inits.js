@@ -50,7 +50,7 @@ class Inits {
                 mapasToLoad: 1
             });
 
-            arLoadMaps.push(inits.loadMap(272));
+            arLoadMaps.push(inits.loadMap(1));
         } else {
             this.react.setState({
                 mapasToLoad: 1
