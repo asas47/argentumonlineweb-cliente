@@ -342,8 +342,44 @@ export default function MobileControls({ keys = {} }) {
           ⚡
           <span style={{ fontSize: "9px" }}>2</span>
         </div>
-        <div
+                <div
           {...tapBtn(51)}
           style={circleStyle(48, { position: "absolute", top: "18px", left: "34px" })}
         >
+          ❄️
+          <span style={{ fontSize: "9px" }}>3</span>
+        </div>
+        <div
+          {...tapBtn(52)}
+          style={circleStyle(48, { position: "absolute", top: "0px", left: "92px" })}
+        >
+          👻
+          <span style={{ fontSize: "9px" }}>4</span>
+        </div>
+        <div
+          {...tapBtn(53)}
+          style={circleStyle(48, { position: "absolute", top: "24px", right: "4px" })}
+        >
+          👁️
+          <span style={{ fontSize: "9px" }}>5</span>
+        </div>
+        <div
+          {...tapBtn(atacar)}
+          style={circleStyle(82, {
+            position: "absolute",
+            right: "16px",
+            bottom: "16px",
+            background: "radial-gradient(circle, rgba(165,35,25,0.88), rgba(45,12,10,0.92))",
+            border: "3px solid #f0c24b",
+            fontSize: "28px"
+          })}
+        >
+          👊
+          <span style={{ fontSize: "10px" }}>Atacar</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
           ❄️
