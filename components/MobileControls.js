@@ -11,10 +11,18 @@ const dispatchKey = (type, keyCode) => {
   document.dispatchEvent(event);
 };
 
-export default function MobileControls({ keys = {} }) {
+export default function MobileControls({
+  keys = {},
+  user = {},
+  onUseItem,
+  onCastSpell,
+  isTrading = false
+}) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [autoPot, setAutoPot] = useState(false);
   const [autoGrab, setAutoGrab] = useState(false);
+  const [wheelMode, setWheelMode] = useState("spells"); // "spells" o "items"
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
 
   const baseRef = useRef(null);
@@ -30,7 +38,14 @@ export default function MobileControls({ keys = {} }) {
   const agarrar = keys[6] || 65;
   const meditar = 77;
 
-  // Auto-Poteo: usa la pocion seleccionada en el inventario cada 220ms
+  // Abre automaticamente la mochila cuando interactuas con un comerciante
+  useEffect(() => {
+    if (isTrading) {
+      setDrawerOpen(true);
+    }
+  }, [isTrading]);
+
+  // Auto-Poteo
   useEffect(() => {
     if (!autoPot) return;
     const interval = setInterval(() => {
@@ -40,7 +55,7 @@ export default function MobileControls({ keys = {} }) {
     return () => clearInterval(interval);
   }, [autoPot, usar]);
 
-  // Auto-Agarrar: levanta oro/items del suelo automaticamente cada 350ms
+  // Auto-Agarrar
   useEffect(() => {
     if (!autoGrab) return;
     const interval = setInterval(() => {
@@ -133,9 +148,9 @@ export default function MobileControls({ keys = {} }) {
         if (el.requestFullscreen) await el.requestFullscreen();
         else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
         if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
-  window.screen.orientation.lock("landscape").catch(() => {});
-}
-      setIsFullscreen(true);
+          window.screen.orientation.lock("landscape").catch(() => {});
+        }
+        setIsFullscreen(true);
       } else {
         if (document.exitFullscreen) await document.exitFullscreen();
         else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
@@ -160,20 +175,55 @@ export default function MobileControls({ keys = {} }) {
     width: `${size}px`,
     height: `${size}px`,
     borderRadius: "50%",
-    background: "rgba(15, 20, 28, 0.72)",
-    border: "2px solid rgba(212, 175, 55, 0.75)",
+    background: "rgba(15, 20, 28, 0.78)",
+    border: "2px solid rgba(212, 175, 55, 0.8)",
     color: "#fff",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    fontSize: "11px",
+    fontSize: "10px",
     fontWeight: "bold",
+    textAlign: "center",
+    padding: "2px",
+    lineHeight: "1.1",
     userSelect: "none",
     touchAction: "none",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.65)",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.7)",
     ...extra
   });
+
+  const hpPct = user.maxHp ? Math.min(100, Math.round((user.hp / user.maxHp) * 100)) : 100;
+  const mpPct = user.maxMana ? Math.min(100, Math.round((user.mana / user.maxMana) * 100)) : 100;
+
+  const spellList = Array.isArray(user.spells) ? user.spells.slice(0, 5) : [];
+  const itemList = Array.isArray(user.items) ? user.items.slice(0, 5) : [];
+
+  const arcPositions = [
+    { bottom: "6px", left: "10px" },
+    { bottom: "62px", left: "0px" },
+    { top: "18px", left: "34px" },
+    { top: "0px", left: "92px" },
+    { top: "24px", right: "4px" }
+  ];
+
+  const triggerSlot = (index) => {
+    if (wheelMode === "spells") {
+      if (onCastSpell && spellList[index]) {
+        onCastSpell(spellList[index], index);
+      } else {
+        dispatchKey("keydown", 49 + index);
+        dispatchKey("keyup", 49 + index);
+      }
+    } else {
+      if (onUseItem && itemList[index]) {
+        onUseItem(itemList[index], index);
+      } else {
+        dispatchKey("keydown", usar);
+        dispatchKey("keyup", usar);
+      }
+    }
+  };
 
   return (
     <div
@@ -184,200 +234,99 @@ export default function MobileControls({ keys = {} }) {
         zIndex: 9999
       }}
     >
-      {/* BARRA SUPERIOR IZQUIERDA: PANTALLA COMPLETA + AUTO-POT + AUTO-AGARRAR */}
+      {/* ESTILOS GLOBALES PARA MAPA PANTALLA COMPLETA Y MOCHILA DESPLEGABLE */}
+      <style>{`
+        body, html {
+          overflow: hidden !important;
+          background: #000 !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        #background, #foreground, #items, #techos, #textos, #mouseEvent {
+          position: fixed !important;
+          top: 50% !important;
+          left: 50% !important;
+          transform: translate(-50%, -50%) !important;
+          height: 100vh !important;
+          width: 100vh !important;
+          max-width: 100vw !important;
+          max-height: 100vw !important;
+        }
+        #console {
+          position: fixed !important;
+          top: 56px !important;
+          left: 12px !important;
+          width: 260px !important;
+          max-height: 95px !important;
+          background: rgba(0, 0, 0, 0.45) !important;
+          border-radius: 8px !important;
+          z-index: 9990 !important;
+          font-size: 11px !important;
+        }
+        div[class*="content_right"] {
+          display: ${drawerOpen ? "block" : "none"} !important;
+          position: fixed !important;
+          top: 52px !important;
+          right: 12px !important;
+          z-index: 10002 !important;
+          max-height: 82vh !important;
+          overflow-y: auto !important;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.85) !important;
+          border: 2px solid #d4af37 !important;
+          border-radius: 10px !important;
+        }
+      `}</style>
+
+      {/* HUD SUPERIOR IZQUIERDO: BARRAS DE VIDA/MANA + BOTONES RAPIDOS */}
       <div
         style={{
           position: "absolute",
-          top: "10px",
+          top: "8px",
           left: "12px",
           display: "flex",
-          gap: "8px",
+          flexDirection: "column",
+          gap: "6px",
           pointerEvents: "auto",
-          zIndex: 10000
+          zIndex: 10001
         }}
       >
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          style={{
-            padding: "6px 10px",
-            borderRadius: "16px",
-            background: "rgba(15, 20, 28, 0.82)",
-            border: "1.5px solid rgba(212, 175, 55, 0.8)",
-            color: "#f5d77f",
-            fontSize: "11px",
-            fontWeight: "bold"
-          }}
-        >
-          {isFullscreen ? "✕ Salir" : "⛶ Full"}
-        </button>
+        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          <div
+            style={{
+              width: "110px",
+              height: "14px",
+              background: "rgba(0,0,0,0.75)",
+              border: "1px solid #d4af37",
+              borderRadius: "8px",
+              overflow: "hidden",
+              position: "relative"
+            }}
+          >
+            <div style={{ width: `${hpPct}%`, height: "100%", background: "#c62828" }} />
+            <span style={{ position: "absolute", inset: 0, fontSize: "9px", color: "#fff", textAlign: "center", lineHeight: "14px", fontWeight: "bold" }}>
+              HP {user.hp || 0}/{user.maxHp || 0}
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => setAutoPot((prev) => !prev)}
-          style={{
-            padding: "6px 10px",
-            borderRadius: "16px",
-            background: autoPot
-              ? "rgba(180, 30, 30, 0.9)"
-              : "rgba(15, 20, 28, 0.82)",
-            border: autoPot
-              ? "1.5px solid #ff8a8a"
-              : "1.5px solid rgba(212, 175, 55, 0.6)",
-            color: "#fff",
-            fontSize: "11px",
-            fontWeight: "bold"
-          }}
-        >
-          🧪 Auto-Pot: {autoPot ? "ON" : "OFF"}
-        </button>
+          <div
+            style={{
+              width: "110px",
+              height: "14px",
+              background: "rgba(0,0,0,0.75)",
+              border: "1px solid #d4af37",
+              borderRadius: "8px",
+              overflow: "hidden",
+              position: "relative"
+            }}
+          >
+            <div style={{ width: `${mpPct}%`, height: "100%", background: "#1565c0" }} />
+            <span style={{ position: "absolute", inset: 0, fontSize: "9px", color: "#fff", textAlign: "center", lineHeight: "14px", fontWeight: "bold" }}>
+              MP {user.mana || 0}/{user.maxMana || 0}
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => setAutoGrab((prev) => !prev)}
-          style={{
-            padding: "6px 10px",
-            borderRadius: "16px",
-            background: autoGrab
-              ? "rgba(30, 135, 65, 0.9)"
-              : "rgba(15, 20, 28, 0.82)",
-            border: autoGrab
-              ? "1.5px solid #8affb2"
-              : "1.5px solid rgba(212, 175, 55, 0.6)",
-            color: "#fff",
-            fontSize: "11px",
-            fontWeight: "bold"
-          }}
-        >
-          🧲 Auto-Agarrar: {autoGrab ? "ON" : "OFF"}
-        </button>
-      </div>
+          <span style={{ fontSize: "11px", color: "#ffd54f", fontWeight: "bold", textShadow: "1px 1px 2px #000" }}>
+            💰 {user.gold || 0}
+          </span>
+        </div>
 
-      {/* JOYSTICK ANALOGICO IZQUIERDO */}
-      <div
-        ref={baseRef}
-        onTouchStart={onJoyTouchStart}
-        onTouchMove={onJoyTouchMove}
-        onTouchEnd={onJoyTouchEnd}
-        onTouchCancel={resetJoystick}
-        style={{
-          position: "absolute",
-          left: "24px",
-          bottom: "24px",
-          width: "130px",
-          height: "130px",
-          borderRadius: "50%",
-          background: "rgba(15, 20, 28, 0.52)",
-          border: "2px solid rgba(212, 175, 55, 0.65)",
-          boxShadow: "inset 0 0 18px rgba(0,0,0,0.65)",
-          pointerEvents: "auto",
-          touchAction: "none",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center"
-        }}
-      >
-        <div
-          style={{
-            width: "54px",
-            height: "54px",
-            borderRadius: "50%",
-            background:
-              "radial-gradient(circle, rgba(240,194,75,0.9), rgba(145,105,25,0.85))",
-            border: "2px solid #fff3c4",
-            boxShadow: "0 3px 10px rgba(0,0,0,0.75)",
-            transform: `translate(${stickPos.x}px, ${stickPos.y}px)`,
-            transition: touchIdRef.current === null ? "transform 0.1s ease-out" : "none"
-          }}
-        />
-      </div>
-
-      {/* BOTONES INFERIORES CENTRALES: MEDITAR / USAR / AGARRAR */}
-      <div
-        style={{
-          position: "absolute",
-          right: "225px",
-          bottom: "20px",
-          display: "flex",
-          gap: "12px",
-          pointerEvents: "auto"
-        }}
-      >
-        <div {...tapBtn(meditar)} style={circleStyle(52)}>
-          🧘
-          <span style={{ fontSize: "9px" }}>Meditar</span>
-        </div>
-        <div {...tapBtn(usar)} style={circleStyle(52)}>
-          🧪
-          <span style={{ fontSize: "9px" }}>Usar</span>
-        </div>
-        <div {...tapBtn(agarrar)} style={circleStyle(52)}>
-          ✋
-          <span style={{ fontSize: "9px" }}>Agarrar</span>
-        </div>
-      </div>
-
-      {/* RUEDA DE ACCION DERECHA ESTILO AO MOBILE */}
-      <div
-        style={{
-          position: "absolute",
-          right: "18px",
-          bottom: "18px",
-          width: "195px",
-          height: "195px",
-          pointerEvents: "auto"
-        }}
-      >
-        <div
-          {...tapBtn(49)}
-          style={circleStyle(48, { position: "absolute", bottom: "6px", left: "10px" })}
-        >
-          🔥
-          <span style={{ fontSize: "9px" }}>1</span>
-        </div>
-        <div
-          {...tapBtn(50)}
-          style={circleStyle(48, { position: "absolute", bottom: "62px", left: "0px" })}
-        >
-          ⚡
-          <span style={{ fontSize: "9px" }}>2</span>
-        </div>
-                <div
-          {...tapBtn(51)}
-          style={circleStyle(48, { position: "absolute", top: "18px", left: "34px" })}
-        >
-          ❄️
-          <span style={{ fontSize: "9px" }}>3</span>
-        </div>
-        <div
-          {...tapBtn(52)}
-          style={circleStyle(48, { position: "absolute", top: "0px", left: "92px" })}
-        >
-          👻
-          <span style={{ fontSize: "9px" }}>4</span>
-        </div>
-        <div
-          {...tapBtn(53)}
-          style={circleStyle(48, { position: "absolute", top: "24px", right: "4px" })}
-        >
-          👁️
-          <span style={{ fontSize: "9px" }}>5</span>
-        </div>
-        <div
-          {...tapBtn(atacar)}
-          style={circleStyle(82, {
-            position: "absolute",
-            right: "16px",
-            bottom: "16px",
-            background: "radial-gradient(circle, rgba(165,35,25,0.88), rgba(45,12,10,0.92))",
-            border: "3px solid #f0c24b",
-            fontSize: "28px"
-          })}
-        >
-          👊
-          <span style={{ fontSize: "10px" }}>Atacar</span>
-        </div>
-      </div>
-    </div>
-  );
-}
