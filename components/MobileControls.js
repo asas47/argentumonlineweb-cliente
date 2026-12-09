@@ -329,4 +329,242 @@ export default function MobileControls({
             💰 {user.gold || 0}
           </span>
         </div>
+        <div style={{ display: "flex", gap: "6px" }}>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            style={{
+              padding: "4px 9px",
+              borderRadius: "14px",
+              background: "rgba(15, 20, 28, 0.85)",
+              border: "1.5px solid #d4af37",
+              color: "#f5d77f",
+              fontSize: "10px",
+              fontWeight: "bold"
+            }}
+          >
+            {isFullscreen ? "✕ Salir" : "⛶ Full"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAutoPot((prev) => !prev)}
+            style={{
+              padding: "4px 9px",
+              borderRadius: "14px",
+              background: autoPot ? "rgba(180, 30, 30, 0.9)" : "rgba(15, 20, 28, 0.85)",
+              border: "1.5px solid #d4af37",
+              color: "#fff",
+              fontSize: "10px",
+              fontWeight: "bold"
+            }}
+          >
+            🧪 Pot: {autoPot ? "ON" : "OFF"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAutoGrab((prev) => !prev)}
+            style={{
+              padding: "4px 9px",
+              borderRadius: "14px",
+              background: autoGrab ? "rgba(30, 135, 65, 0.9)" : "rgba(15, 20, 28, 0.85)",
+              border: "1.5px solid #d4af37",
+              color: "#fff",
+              fontSize: "10px",
+              fontWeight: "bold"
+            }}
+          >
+            🧲 Grab: {autoGrab ? "ON" : "OFF"}
+          </button>
+        </div>
+      </div>
+
+      {/* BOTON FLOTANTE MOCHILA ARRIBA A LA DERECHA */}
+      <div
+        style={{
+          position: "absolute",
+          top: "10px",
+          right: "14px",
+          display: "flex",
+          gap: "8px",
+          pointerEvents: "auto",
+          zIndex: 10003
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setDrawerOpen((prev) => !prev)}
+          style={{
+            padding: "7px 12px",
+            borderRadius: "18px",
+            background: drawerOpen ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)",
+            border: "2px solid #f0c24b",
+            color: "#fff",
+            fontSize: "12px",
+            fontWeight: "bold",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.75)"
+          }}
+        >
+          {drawerOpen ? "✕ Cerrar" : "🎒 Mochila"}
+        </button>
+      </div>
+
+      {/* JOYSTICK ANALOGICO IZQUIERDO */}
+      <div
+        ref={baseRef}
+        onTouchStart={onJoyTouchStart}
+        onTouchMove={onJoyTouchMove}
+        onTouchEnd={onJoyTouchEnd}
+        onTouchCancel={resetJoystick}
+        style={{
+          position: "absolute",
+          left: "24px",
+          bottom: "24px",
+          width: "126px",
+          height: "126px",
+          borderRadius: "50%",
+          background: "rgba(15, 20, 28, 0.52)",
+          border: "2px solid rgba(212, 175, 55, 0.65)",
+          boxShadow: "inset 0 0 18px rgba(0,0,0,0.65)",
+          pointerEvents: "auto",
+          touchAction: "none",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center"
+        }}
+      >
+        <div
+          style={{
+            width: "52px",
+            height: "52px",
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(240,194,75,0.9), rgba(145,105,25,0.85))",
+            border: "2px solid #fff3c4",
+            boxShadow: "0 3px 10px rgba(0,0,0,0.75)",
+            transform: `translate(${stickPos.x}px, ${stickPos.y}px)`,
+            transition: touchIdRef.current === null ? "transform 0.1s ease-out" : "none"
+          }}
+        />
+      </div>
+
+      {/* BOTONES INFERIORES CENTRALES: MEDITAR / USAR / AGARRAR */}
+      <div
+        style={{
+          position: "absolute",
+          right: "220px",
+          bottom: "18px",
+          display: "flex",
+          gap: "10px",
+          pointerEvents: "auto"
+        }}
+      >
+        <div {...tapBtn(meditar)} style={circleStyle(48)}>
+          🧘
+          <span style={{ fontSize: "8px" }}>Meditar</span>
+        </div>
+        <div {...tapBtn(usar)} style={circleStyle(48)}>
+          🧪
+          <span style={{ fontSize: "8px" }}>Usar</span>
+        </div>
+        <div {...tapBtn(agarrar)} style={circleStyle(48)}>
+          ✋
+          <span style={{ fontSize: "8px" }}>Agarrar</span>
+        </div>
+      </div>
+
+      {/* RUEDA DE ACCION DERECHA ESTILO AO MOBILE CON CAMBIO HECHIZOS / OBJETOS */}
+      <div
+        style={{
+          position: "absolute",
+          right: "16px",
+          bottom: "16px",
+          width: "198px",
+          height: "198px",
+          pointerEvents: "auto"
+        }}
+      >
+        <button
+          type="button"
+          onTouchStart={(e) => {
+            e.preventDefault();
+            setWheelMode((m) => (m === "spells" ? "items" : "spells"));
+          }}
+          onClick={() => setWheelMode((m) => (m === "spells" ? "items" : "spells"))}
+          style={{
+            position: "absolute",
+            top: "-18px",
+            left: "0px",
+            padding: "4px 9px",
+            borderRadius: "12px",
+            background: wheelMode === "spells" ? "rgba(35, 75, 145, 0.92)" : "rgba(145, 95, 25, 0.92)",
+            border: "1.5px solid #f0c24b",
+            color: "#fff",
+            fontSize: "10px",
+            fontWeight: "bold",
+            zIndex: 10002
+          }}
+        >
+          {wheelMode === "spells" ? "🔮 Hechizos" : "🎒 Objetos"}
+        </button>
+
+        {arcPositions.map((pos, idx) => {
+          const entry = wheelMode === "spells" ? spellList[idx] : itemList[idx];
+          const label =
+            wheelMode === "spells"
+              ? (entry && (entry.name || entry.nombre)) || `H${idx + 1}`
+              : (entry && (entry.name || entry.nombre)) || `Obj ${idx + 1}`;
+          const icon = wheelMode === "spells" ? "✨" : "⚔️";
+
+          return (
+            <div
+              key={idx}
+              onTouchStart={(e) => {
+                e.preventDefault();
+                triggerSlot(idx);
+              }}
+              onClick={() => triggerSlot(idx)}
+              style={circleStyle(50, {
+                position: "absolute",
+                ...pos,
+                background:
+                  wheelMode === "spells"
+                    ? "rgba(20, 35, 65, 0.84)"
+                    : "rgba(55, 38, 18, 0.84)"
+              })}
+            >
+              <span style={{ fontSize: "12px" }}>{icon}</span>
+              <span
+                style={{
+                  fontSize: "8px",
+                  maxWidth: "44px",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap"
+                }}
+              >
+                {label}
+              </span>
+            </div>
+          );
+        })}
+
+        <div
+          {...tapBtn(atacar)}
+          style={circleStyle(80, {
+            position: "absolute",
+            right: "14px",
+            bottom: "14px",
+            background: "radial-gradient(circle, rgba(165,35,25,0.9), rgba(45,12,10,0.94))",
+            border: "3px solid #f0c24b",
+            fontSize: "26px"
+          })}
+        >
+          👊
+          <span style={{ fontSize: "10px" }}>Atacar</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
