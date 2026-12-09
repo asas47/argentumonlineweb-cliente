@@ -132,10 +132,10 @@ export default function MobileControls({ keys = {} }) {
         const el = document.documentElement;
         if (el.requestFullscreen) await el.requestFullscreen();
         else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-        if (window.screen?.orientation?.lock) {
-          window.screen.orientation.lock("landscape").catch(() => {});
-        }
-        setIsFullscreen(true);
+        if (window.screen && window.screen.orientation && window.screen.orientation.lock) {
+  window.screen.orientation.lock("landscape").catch(() => {});
+}
+      setIsFullscreen(true);
       } else {
         if (document.exitFullscreen) await document.exitFullscreen();
         else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
