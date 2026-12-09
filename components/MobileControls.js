@@ -23,9 +23,8 @@ export default function MobileControls({
   const [autoPot, setAutoPot] = useState(false);
   const [autoGrab, setAutoGrab] = useState(false);
   const [wheelMode, setWheelMode] = useState("spells");
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState(null);
   const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
-  const [mapScale, setMapScale] = useState({ sx: 1.5, sy: 1 });
 
   const baseRef = useRef(null);
   const touchIdRef = useRef(null);
@@ -42,18 +41,7 @@ export default function MobileControls({
   const meditar = 77;
 
   useEffect(() => {
-    const updateScale = () => {
-      const sx = window.innerWidth / 544;
-      const sy = window.innerHeight / 544;
-      setMapScale({ sx, sy });
-    };
-    updateScale();
-    window.addEventListener("resize", updateScale);
-    return () => window.removeEventListener("resize", updateScale);
-  }, []);
-
-  useEffect(() => {
-    if (isTrading) setDrawerOpen(true);
+    if (isTrading) setDrawerTab("inv");
   }, [isTrading]);
 
   useEffect(() => {
@@ -163,6 +151,15 @@ export default function MobileControls({
       }
     } catch (e) {}
   };
+  const toggleDrawer = (tab) => {
+    setDrawerTab((prev) => (prev === tab ? null : tab));
+    setTimeout(() => {
+      const selector = tab === "inv" ? '[class*="tab_inv"], [class*="inventory"]' : '[class*="tab_spell"], [class*="spell"]';
+      const el = document.querySelector(selector);
+      if (el && el.click) el.click();
+    }, 40);
+  };
+
   const tapBtn = (code) => ({
     onTouchStart: (e) => {
       e.preventDefault();
@@ -234,12 +231,14 @@ export default function MobileControls({
     }
   };
 
+  const uniformScale = typeof window !== "undefined" ? Math.min(window.innerWidth / 440, window.innerHeight / 420) : 1;
+
   return (
     <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 9999 }}>
       <style>{`
         body, html {
           overflow: hidden !important;
-          background: #000 !important;
+          background: #0b0d10 !important;
           margin: 0 !important;
           padding: 0 !important;
         }
@@ -249,22 +248,24 @@ export default function MobileControls({
           left: 50% !important;
           width: 544px !important;
           height: 544px !important;
-          transform: translate(-50%, -50%) scale(${mapScale.sx}, ${mapScale.sy}) !important;
+          transform: translate(-50%, -50%) scale(${uniformScale}) !important;
           transform-origin: center center !important;
+          will-change: transform;
         }
         #console {
           position: fixed !important;
-          top: 54px !important;
+          top: 52px !important;
           left: 12px !important;
-          width: 250px !important;
-          max-height: 88px !important;
+          width: 245px !important;
+          max-height: 84px !important;
           background: rgba(0, 0, 0, 0.42) !important;
           border-radius: 8px !important;
           z-index: 9990 !important;
           font-size: 11px !important;
         }
-        div[class*="outer"] > div:nth-child(2) {
-          display: ${drawerOpen ? "block" : "none"} !important;
+        div[class*="outer"] > div:nth-child(2),
+        div[class*="footer"] {
+          display: ${drawerTab ? "block" : "none"} !important;
           position: fixed !important;
           top: 48px !important;
           right: 12px !important;
@@ -276,7 +277,6 @@ export default function MobileControls({
           box-shadow: 0 8px 25px rgba(0,0,0,0.9) !important;
         }
       `}</style>
-
       <div style={{ position: "absolute", top: "8px", left: "12px", display: "flex", flexDirection: "column", gap: "5px", pointerEvents: "auto", zIndex: 10001 }}>
         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
           <div style={{ width: "108px", height: "14px", background: "rgba(0,0,0,0.75)", border: "1px solid #d4af37", borderRadius: "8px", overflow: "hidden", position: "relative" }}>
@@ -309,9 +309,12 @@ export default function MobileControls({
         </div>
       </div>
 
-      <div style={{ position: "absolute", top: "10px", right: "14px", pointerEvents: "auto", zIndex: 10003 }}>
-        <button type="button" onClick={() => setDrawerOpen((p) => !p)} style={{ padding: "7px 12px", borderRadius: "18px", background: drawerOpen ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "12px", fontWeight: "bold" }}>
-          {drawerOpen ? "✕ Cerrar" : "🎒 Mochila"}
+      <div style={{ position: "absolute", top: "10px", right: "14px", display: "flex", gap: "8px", pointerEvents: "auto", zIndex: 10003 }}>
+        <button type="button" onClick={() => toggleDrawer("inv")} style={{ padding: "7px 11px", borderRadius: "18px", background: drawerTab === "inv" ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
+          🎒 Mochila
+        </button>
+        <button type="button" onClick={() => toggleDrawer("spells")} style={{ padding: "7px 11px", borderRadius: "18px", background: drawerTab === "spells" ? "rgba(35, 75, 145, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
+          📖 Hechizos
         </button>
       </div>
 
