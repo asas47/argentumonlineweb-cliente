@@ -362,10 +362,23 @@ export default function MobileControls({
           return (
             <div
               key={slot}
-              onTouchStart={(e) => { e.preventDefault(); triggerSlot(slot); }}
-              onClick={() => triggerSlot(slot)}
-              style={circleStyle(50, {
-                position: "absolute",
-                ...arcPositions[idx],
-                backgroundImage: imgUrl ? `url('${imgUrl}')` : "none",
+                              backgroundImage: imgUrl ? `url('${imgUrl}')` : "none",
                 backgroundSize: "34px 34px",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "center"
+              })}
+            >
+              {!imgUrl ? <span style={{ fontSize: "9px", color: "#bbb" }}>{slot}</span> : null}
+            </div>
+          );
+        })}
+
+        <div {...tapBtn(atacar)} style={circleStyle(80, { position: "absolute", right: "14px", bottom: "14px", background: "radial-gradient(circle, rgba(165,35,25,0.9), rgba(45,12,10,0.94))", border: "3px solid #f0c24b", fontSize: "26px" })}>
+          👊
+          <span style={{ fontSize: "10px" }}>Atacar</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
