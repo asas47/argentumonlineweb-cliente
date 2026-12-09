@@ -21,9 +21,8 @@ export default function MobileControls({
 }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [autoPot, setAutoPot] = useState(false);
-  const [autoGrab, setAutoGrab] = useState(false);
   const [wheelMode, setWheelMode] = useState("spells");
-  const [drawerTab, setDrawerTab] = useState(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
 
   const baseRef = useRef(null);
@@ -41,7 +40,7 @@ export default function MobileControls({
   const meditar = 77;
 
   useEffect(() => {
-    if (isTrading) setDrawerTab("inv");
+    if (isTrading) setDrawerOpen(true);
   }, [isTrading]);
 
   useEffect(() => {
@@ -54,13 +53,12 @@ export default function MobileControls({
   }, [autoPot, usar]);
 
   useEffect(() => {
-    if (!autoGrab) return;
     const interval = setInterval(() => {
       dispatchKey("keydown", agarrar);
       dispatchKey("keyup", agarrar);
-    }, 350);
+    }, 450);
     return () => clearInterval(interval);
-  }, [autoGrab, agarrar]);
+  }, [agarrar]);
 
   const setDirection = (newDir) => {
     if (activeDirRef.current === newDir) return;
@@ -151,15 +149,6 @@ export default function MobileControls({
       }
     } catch (e) {}
   };
-  const toggleDrawer = (tab) => {
-    setDrawerTab((prev) => (prev === tab ? null : tab));
-    setTimeout(() => {
-      const selector = tab === "inv" ? '[class*="tab_inv"], [class*="inventory"]' : '[class*="tab_spell"], [class*="spell"]';
-      const el = document.querySelector(selector);
-      if (el && el.click) el.click();
-    }, 40);
-  };
-
   const tapBtn = (code) => ({
     onTouchStart: (e) => {
       e.preventDefault();
@@ -264,8 +253,9 @@ export default function MobileControls({
           font-size: 11px !important;
         }
         div[class*="outer"] > div:nth-child(2),
+        div[class*="content_right"],
         div[class*="footer"] {
-          display: ${drawerTab ? "block" : "none"} !important;
+          display: ${drawerOpen ? "block" : "none"} !important;
           position: fixed !important;
           top: 48px !important;
           right: 12px !important;
@@ -277,6 +267,7 @@ export default function MobileControls({
           box-shadow: 0 8px 25px rgba(0,0,0,0.9) !important;
         }
       `}</style>
+
       <div style={{ position: "absolute", top: "8px", left: "12px", display: "flex", flexDirection: "column", gap: "5px", pointerEvents: "auto", zIndex: 10001 }}>
         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
           <div style={{ width: "108px", height: "14px", background: "rgba(0,0,0,0.75)", border: "1px solid #d4af37", borderRadius: "8px", overflow: "hidden", position: "relative" }}>
@@ -297,24 +288,15 @@ export default function MobileControls({
         </div>
 
         <div style={{ display: "flex", gap: "6px" }}>
-          <button type="button" onClick={toggleFullscreen} style={{ padding: "4px 8px", borderRadius: "14px", background: "rgba(15, 20, 28, 0.85)", border: "1.5px solid #d4af37", color: "#f5d77f", fontSize: "10px", fontWeight: "bold" }}>
+          <button type="button" onClick={toggleFullscreen} style={{ padding: "4px 10px", borderRadius: "14px", background: "rgba(15, 20, 28, 0.85)", border: "1.5px solid #d4af37", color: "#f5d77f", fontSize: "10px", fontWeight: "bold" }}>
             {isFullscreen ? "✕ Salir" : "⛶ Full"}
-          </button>
-          <button type="button" onClick={() => setAutoPot((p) => !p)} style={{ padding: "4px 8px", borderRadius: "14px", background: autoPot ? "rgba(180, 30, 30, 0.9)" : "rgba(15, 20, 28, 0.85)", border: "1.5px solid #d4af37", color: "#fff", fontSize: "10px", fontWeight: "bold" }}>
-            🧪 Pot: {autoPot ? "ON" : "OFF"}
-          </button>
-          <button type="button" onClick={() => setAutoGrab((p) => !p)} style={{ padding: "4px 8px", borderRadius: "14px", background: autoGrab ? "rgba(30, 135, 65, 0.9)" : "rgba(15, 20, 28, 0.85)", border: "1.5px solid #d4af37", color: "#fff", fontSize: "10px", fontWeight: "bold" }}>
-            🧲 Grab: {autoGrab ? "ON" : "OFF"}
           </button>
         </div>
       </div>
 
-      <div style={{ position: "absolute", top: "10px", right: "14px", display: "flex", gap: "8px", pointerEvents: "auto", zIndex: 10003 }}>
-        <button type="button" onClick={() => toggleDrawer("inv")} style={{ padding: "7px 11px", borderRadius: "18px", background: drawerTab === "inv" ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
-          🎒 Mochila
-        </button>
-        <button type="button" onClick={() => toggleDrawer("spells")} style={{ padding: "7px 11px", borderRadius: "18px", background: drawerTab === "spells" ? "rgba(35, 75, 145, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
-          📖 Hechizos
+      <div style={{ position: "absolute", top: "10px", right: "14px", pointerEvents: "auto", zIndex: 10003 }}>
+        <button type="button" onClick={() => setDrawerOpen((p) => !p)} style={{ padding: "7px 12px", borderRadius: "18px", background: drawerOpen ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
+          {drawerOpen ? "✕ Cerrar" : "🎒 Mochila"}
         </button>
       </div>
 
@@ -322,16 +304,58 @@ export default function MobileControls({
         <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "radial-gradient(circle, rgba(240,194,75,0.9), rgba(145,105,25,0.85))", border: "2px solid #fff3c4", transform: `translate(${stickPos.x}px, ${stickPos.y}px)` }} />
       </div>
 
-      <div style={{ position: "absolute", right: "220px", bottom: "18px", display: "flex", gap: "10px", pointerEvents: "auto" }}>
+      {/* BOTONES INFERIORES: MEDITAR + ABRIR PUERTAS + AUTO-POTEO SEPARADO UN RENGLON A LA DERECHA */}
+      <div style={{ position: "absolute", right: "225px", bottom: "18px", display: "flex", alignItems: "center", gap: "12px", pointerEvents: "auto" }}>
         <div {...tapBtn(meditar)} style={circleStyle(48)}>🧘<span style={{ fontSize: "8px" }}>Meditar</span></div>
-        <div {...tapBtn(usar)} style={circleStyle(48)}>🚪<span style={{ fontSize: "8px" }}>Abrir/Usar</span></div>
-        <div {...tapBtn(agarrar)} style={circleStyle(48)}>✋<span style={{ fontSize: "8px" }}>Agarrar</span></div>
+        <div {...tapBtn(usar)} style={circleStyle(48)}>🚪<span style={{ fontSize: "8px" }}>Abrir</span></div>
+        <div
+          onTouchStart={(e) => { e.preventDefault(); setAutoPot((p) => !p); }}
+          onClick={() => setAutoPot((p) => !p)}
+          style={circleStyle(48, {
+            marginLeft: "18px",
+            backgroundColor: autoPot ? "rgba(180, 30, 30, 0.92)" : "rgba(15, 20, 28, 0.85)",
+            border: autoPot ? "2px solid #ff8a8a" : "2px solid rgba(212, 175, 55, 0.85)"
+          })}
+        >
+          🧪<span style={{ fontSize: "8px" }}>{autoPot ? "Pot ON" : "Auto-Pot"}</span>
+        </div>
       </div>
 
       <div style={{ position: "absolute", right: "16px", bottom: "16px", width: "198px", height: "198px", pointerEvents: "auto" }}>
-        <button type="button" onTouchStart={(e) => { e.preventDefault(); setWheelMode((m) => (m === "spells" ? "items" : "spells")); }} onClick={() => setWheelMode((m) => (m === "spells" ? "items" : "spells"))} style={{ position: "absolute", top: "-18px", left: "0px", padding: "4px 9px", borderRadius: "12px", background: wheelMode === "spells" ? "rgba(35, 75, 145, 0.92)" : "rgba(145, 95, 25, 0.92)", border: "1.5px solid #f0c24b", color: "#fff", fontSize: "10px", fontWeight: "bold", zIndex: 10002 }}>
-          {wheelMode === "spells" ? "🔮 Hechizos" : "🎒 Objetos"}
-        </button>
+        {/* BOTON DIVIDIDO EN DOS: HECHIZOS | OBJETOS */}
+        <div style={{ position: "absolute", top: "-22px", left: "-6px", display: "flex", borderRadius: "12px", overflow: "hidden", border: "1.5px solid #f0c24b", zIndex: 10002 }}>
+          <button
+            type="button"
+            onTouchStart={(e) => { e.preventDefault(); setWheelMode("spells"); }}
+            onClick={() => setWheelMode("spells")}
+            style={{
+              padding: "4px 8px",
+              border: "none",
+              background: wheelMode === "spells" ? "rgba(35, 75, 145, 0.95)" : "rgba(15, 20, 28, 0.85)",
+              color: "#fff",
+              fontSize: "10px",
+              fontWeight: "bold"
+            }}
+          >
+            🔮 Hechizos
+          </button>
+          <button
+            type="button"
+            onTouchStart={(e) => { e.preventDefault(); setWheelMode("items"); }}
+            onClick={() => setWheelMode("items")}
+            style={{
+              padding: "4px 8px",
+              border: "none",
+              borderLeft: "1px solid #f0c24b",
+              background: wheelMode === "items" ? "rgba(145, 95, 25, 0.95)" : "rgba(15, 20, 28, 0.85)",
+              color: "#fff",
+              fontSize: "10px",
+              fontWeight: "bold"
+            }}
+          >
+            🎒 Objetos
+          </button>
+        </div>
 
         {slots.map((slot, idx) => {
           const imgUrl = getSlotImage(slot);
@@ -345,19 +369,3 @@ export default function MobileControls({
                 ...arcPositions[idx],
                 backgroundImage: imgUrl ? `url('${imgUrl}')` : "none",
                 backgroundSize: "34px 34px",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "center"
-              })}
-            >
-              {!imgUrl && <span style={{ fontSize: "9px", color: "#bbb" }}>{slot}</span>}
-            </div>
-          );
-        })}
-
-        <div {...tapBtn(atacar)} style={circleStyle(80, { position: "absolute", right: "14px", bottom: "14px", background: "radial-gradient(circle, rgba(165,35,25,0.9), rgba(45,12,10,0.94))", border: "3px solid #f0c24b", fontSize: "26px" })}>
-          👊<span style={{ fontSize: "10px" }}>Atacar</span>
-        </div>
-      </div>
-    </div>
-  );
-}
