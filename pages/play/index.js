@@ -1629,7 +1629,13 @@ class Home extends React.Component {
   keys={this.state.keyCodeDefault}
   user={this.state.user}
   isTrading={this.state.showModalComercio || this.state.modalComercio}
+  onSelectItem={(slot) => {
+    this.selectItem(slot);
+    this.useItem();
+  }}
+  onSelectSpell={(slot) => this.selectSpell(slot)}
 />
+
 
 </React.Fragment>
 
