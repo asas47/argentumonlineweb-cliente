@@ -1625,7 +1625,12 @@ class Home extends React.Component {
                         </div>
                     </div>
                 </div>
-            <MobileControls keys={this.state.keyCodeDefault} />
+            <MobileControls
+  keys={this.state.keyCodeDefault}
+  user={this.state.user}
+  isTrading={this.state.showModalComercio || this.state.modalComercio}
+/>
+
 </React.Fragment>
 
         );
