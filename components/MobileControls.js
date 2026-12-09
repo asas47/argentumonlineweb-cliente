@@ -220,14 +220,15 @@ export default function MobileControls({
     }
   };
 
-  const uniformScale = typeof window !== "undefined" ? Math.min(window.innerWidth / 440, window.innerHeight / 420) : 1;
+  const scaleX = typeof window !== "undefined" ? window.innerWidth / 544 : 1;
+  const scaleY = typeof window !== "undefined" ? window.innerHeight / 544 : 1;
 
   return (
     <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 9999 }}>
       <style>{`
         body, html {
           overflow: hidden !important;
-          background: #0b0d10 !important;
+          background: #000 !important;
           margin: 0 !important;
           padding: 0 !important;
         }
@@ -237,9 +238,8 @@ export default function MobileControls({
           left: 50% !important;
           width: 544px !important;
           height: 544px !important;
-          transform: translate(-50%, -50%) scale(${uniformScale}) !important;
+          transform: translate(-50%, -50%) scale(${scaleX}, ${scaleY}) !important;
           transform-origin: center center !important;
-          will-change: transform;
         }
         #console {
           position: fixed !important;
@@ -252,23 +252,27 @@ export default function MobileControls({
           z-index: 9990 !important;
           font-size: 11px !important;
         }
-        div[class*="outer"] > div:nth-child(2),
-        div[class*="content_right"],
         div[class*="footer"] {
+          display: none !important;
+        }
+        div[class*="outer"] > div:nth-child(2),
+        div[class*="content_right"] {
           display: ${drawerOpen ? "block" : "none"} !important;
           position: fixed !important;
-          top: 48px !important;
-          right: 12px !important;
+          top: ${isFullscreen ? "50%" : "48px"} !important;
+          left: ${isFullscreen ? "50%" : "auto"} !important;
+          right: ${isFullscreen ? "auto" : "12px"} !important;
+          transform: ${isFullscreen ? "translate(-50%, -50%) scale(1.65)" : "none"} !important;
           z-index: 10002 !important;
-          max-height: 84vh !important;
-          overflow-y: auto !important;
+          background: rgba(15, 20, 28, 0.92) !important;
           border: 2px solid #d4af37 !important;
           border-radius: 10px !important;
-          box-shadow: 0 8px 25px rgba(0,0,0,0.9) !important;
+          padding: 6px !important;
+          overflow: hidden !important;
+          max-height: 230px !important;
         }
       `}</style>
-
-      <div style={{ position: "absolute", top: "8px", left: "12px", display: "flex", flexDirection: "column", gap: "5px", pointerEvents: "auto", zIndex: 10001 }}>
+        <div style={{ position: "absolute", top: "8px", left: "12px", display: "flex", flexDirection: "column", gap: "5px", pointerEvents: "auto", zIndex: 10001 }}>
         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
           <div style={{ width: "108px", height: "14px", background: "rgba(0,0,0,0.75)", border: "1px solid #d4af37", borderRadius: "8px", overflow: "hidden", position: "relative" }}>
             <div style={{ width: `${hpPct}%`, height: "100%", background: "#c62828" }} />
@@ -294,9 +298,14 @@ export default function MobileControls({
         </div>
       </div>
 
-      <div style={{ position: "absolute", top: "10px", right: "14px", pointerEvents: "auto", zIndex: 10003 }}>
+      <div style={{ position: "absolute", top: "10px", right: "14px", display: "flex", gap: "6px", pointerEvents: "auto", zIndex: 10003 }}>
+        {drawerOpen ? (
+          <button type="button" onClick={() => setIsFullscreen((e) => !e)} style={{ padding: "7px 10px", borderRadius: "18px", background: "rgba(35, 75, 145, 0.92)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
+            🔍 Expandir
+          </button>
+        ) : null}
         <button type="button" onClick={() => setDrawerOpen((p) => !p)} style={{ padding: "7px 12px", borderRadius: "18px", background: drawerOpen ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
-          {drawerOpen ? "✕ Cerrar" : "🎒 Mochila"}
+          {drawerOpen ? "✕ Cerrar" : "🗺️ Mapa"}
         </button>
       </div>
 
@@ -304,7 +313,6 @@ export default function MobileControls({
         <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "radial-gradient(circle, rgba(240,194,75,0.9), rgba(145,105,25,0.85))", border: "2px solid #fff3c4", transform: `translate(${stickPos.x}px, ${stickPos.y}px)` }} />
       </div>
 
-      {/* BOTONES INFERIORES: MEDITAR + ABRIR PUERTAS + AUTO-POTEO SEPARADO UN RENGLON A LA DERECHA */}
       <div style={{ position: "absolute", right: "225px", bottom: "18px", display: "flex", alignItems: "center", gap: "12px", pointerEvents: "auto" }}>
         <div {...tapBtn(meditar)} style={circleStyle(48)}>🧘<span style={{ fontSize: "8px" }}>Meditar</span></div>
         <div {...tapBtn(usar)} style={circleStyle(48)}>🚪<span style={{ fontSize: "8px" }}>Abrir</span></div>
@@ -322,44 +330,18 @@ export default function MobileControls({
       </div>
 
       <div style={{ position: "absolute", right: "16px", bottom: "16px", width: "198px", height: "198px", pointerEvents: "auto" }}>
-        {/* BOTON DIVIDIDO EN DOS: HECHIZOS | OBJETOS */}
         <div style={{ position: "absolute", top: "-22px", left: "-6px", display: "flex", borderRadius: "12px", overflow: "hidden", border: "1.5px solid #f0c24b", zIndex: 10002 }}>
-          <button
-            type="button"
-            onTouchStart={(e) => { e.preventDefault(); setWheelMode("spells"); }}
-            onClick={() => setWheelMode("spells")}
-            style={{
-              padding: "4px 8px",
-              border: "none",
-              background: wheelMode === "spells" ? "rgba(35, 75, 145, 0.95)" : "rgba(15, 20, 28, 0.85)",
-              color: "#fff",
-              fontSize: "10px",
-              fontWeight: "bold"
-            }}
-          >
+          <button type="button" onTouchStart={(e) => { e.preventDefault(); setWheelMode("spells"); }} onClick={() => setWheelMode("spells")} style={{ padding: "4px 8px", border: "none", background: wheelMode === "spells" ? "rgba(35, 75, 145, 0.95)" : "rgba(15, 20, 28, 0.85)", color: "#fff", fontSize: "10px", fontWeight: "bold" }}>
             🔮 Hechizos
           </button>
-          <button
-            type="button"
-            onTouchStart={(e) => { e.preventDefault(); setWheelMode("items"); }}
-            onClick={() => setWheelMode("items")}
-            style={{
-              padding: "4px 8px",
-              border: "none",
-              borderLeft: "1px solid #f0c24b",
-              background: wheelMode === "items" ? "rgba(145, 95, 25, 0.95)" : "rgba(15, 20, 28, 0.85)",
-              color: "#fff",
-              fontSize: "10px",
-              fontWeight: "bold"
-            }}
-          >
+          <button type="button" onTouchStart={(e) => { e.preventDefault(); setWheelMode("items"); }} onClick={() => setWheelMode("items")} style={{ padding: "4px 8px", border: "none", borderLeft: "1px solid #f0c24b", background: wheelMode === "items" ? "rgba(145, 95, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", color: "#fff", fontSize: "10px", fontWeight: "bold" }}>
             🎒 Objetos
           </button>
         </div>
 
         {slots.map((slot, idx) => {
           const imgUrl = getSlotImage(slot);
-                return (
+          return (
             <div
               key={slot}
               onTouchStart={(e) => { e.preventDefault(); triggerSlot(slot); }}
