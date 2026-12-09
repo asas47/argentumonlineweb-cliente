@@ -201,7 +201,6 @@ export default function MobileControls({
   const userSpells = user.spells || {};
   const userItems = user.items || {};
   const slots =;
-
   const arcPositions = [
     { bottom: "6px", left: "10px" },
     { bottom: "62px", left: "0px" },
