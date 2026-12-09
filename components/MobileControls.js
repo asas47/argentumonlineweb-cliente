@@ -359,10 +359,15 @@ export default function MobileControls({
 
         {slots.map((slot, idx) => {
           const imgUrl = getSlotImage(slot);
-          return (
+                return (
             <div
               key={slot}
-                              backgroundImage: imgUrl ? `url('${imgUrl}')` : "none",
+              onTouchStart={(e) => { e.preventDefault(); triggerSlot(slot); }}
+              onClick={() => triggerSlot(slot)}
+              style={circleStyle(50, {
+                position: "absolute",
+                ...arcPositions[idx],
+                backgroundImage: imgUrl ? `url('${imgUrl}')` : "none",
                 backgroundSize: "34px 34px",
                 backgroundRepeat: "no-repeat",
                 backgroundPosition: "center"
@@ -381,4 +386,4 @@ export default function MobileControls({
     </div>
   );
 }
-
+    
