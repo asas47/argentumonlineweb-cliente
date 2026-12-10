@@ -1628,19 +1628,12 @@ class Home extends React.Component {
             <MobileControls
   keys={this.state.keyCodeDefault}
   user={this.state.user}
-  isTrading={this.state.showModalComercio || this.state.modalComercio}
+  mapNumber={this.config && this.config.mapNumber}
+  mapName={this.state.nameMap}
+  isTrading={this.state.showModalTrade}
   onSelectItem={(slot) => {
     this.selectItem(slot);
-    this.useItem();
+    if (this.game && this.game.useItem) this.game.useItem(slot);
   }}
   onSelectSpell={(slot) => this.selectSpell(slot)}
 />
-
-
-</React.Fragment>
-
-        );
-    }
-}
-
-export default connect()(Home);
