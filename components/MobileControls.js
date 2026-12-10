@@ -15,6 +15,8 @@ const dispatchKey = (type, keyCode) => {
 export default function MobileControls({
   keys = {},
   user = {},
+  mapNumber = 1,
+  mapName = "",
   onSelectItem,
   onSelectSpell,
   isTrading = false
@@ -22,7 +24,9 @@ export default function MobileControls({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [autoPot, setAutoPot] = useState(false);
   const [wheelMode, setWheelMode] = useState("spells");
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [showMiniMap, setShowMiniMap] = useState(false);
+  const [mapExpanded, setMapExpanded] = useState(false);
+  const [showChat, setShowChat] = useState(false);
   const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
 
   const baseRef = useRef(null);
@@ -38,10 +42,6 @@ export default function MobileControls({
   const agarrar = keys[6] || 65;
   const equipar = keys[7] || 69;
   const meditar = 77;
-
-  useEffect(() => {
-    if (isTrading) setDrawerOpen(true);
-  }, [isTrading]);
 
   useEffect(() => {
     if (!autoPot) return;
@@ -215,13 +215,10 @@ export default function MobileControls({
       if (onSelectItem) onSelectItem(slot);
       dispatchKey("keydown", equipar);
       dispatchKey("keyup", equipar);
-      dispatchKey("keydown", usar);
-      dispatchKey("keyup", usar);
     }
   };
 
-  const scaleX = typeof window !== "undefined" ? window.innerWidth / 544 : 1;
-  const scaleY = typeof window !== "undefined" ? window.innerHeight / 544 : 1;
+  const mapZoom = typeof window !== "undefined" ? Math.max(window.innerWidth / 544, window.innerHeight / 544) : 1.1;
 
   return (
     <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 9999 }}>
@@ -238,41 +235,34 @@ export default function MobileControls({
           left: 50% !important;
           width: 544px !important;
           height: 544px !important;
-          transform: translate(-50%, -50%) scale(${scaleX}, ${scaleY}) !important;
+          transform: translate(-50%, -50%) scale(${mapZoom}) !important;
           transform-origin: center center !important;
         }
         #console {
+          display: ${showChat ? "block" : "none"} !important;
           position: fixed !important;
-          top: 52px !important;
+          top: 54px !important;
           left: 12px !important;
-          width: 245px !important;
-          max-height: 84px !important;
-          background: rgba(0, 0, 0, 0.42) !important;
+          width: 260px !important;
+          max-height: 110px !important;
+          background: rgba(10, 14, 20, 0.85) !important;
+          border: 1.5px solid #d4af37 !important;
           border-radius: 8px !important;
-          z-index: 9990 !important;
+          padding: 6px !important;
+          z-index: 10002 !important;
           font-size: 11px !important;
+          overflow-y: auto !important;
+          pointer-events: auto !important;
         }
-        div[class*="footer"] {
+        div[class*="content_right"],
+        div[class*="macros"],
+        div[class*="openConsole"] {
           display: none !important;
         }
-        div[class*="outer"] > div:nth-child(2),
-        div[class*="content_right"] {
-          display: ${drawerOpen ? "block" : "none"} !important;
-          position: fixed !important;
-          top: ${isFullscreen ? "50%" : "48px"} !important;
-          left: ${isFullscreen ? "50%" : "auto"} !important;
-          right: ${isFullscreen ? "auto" : "12px"} !important;
-          transform: ${isFullscreen ? "translate(-50%, -50%) scale(1.65)" : "none"} !important;
-          z-index: 10002 !important;
-          background: rgba(15, 20, 28, 0.92) !important;
-          border: 2px solid #d4af37 !important;
-          border-radius: 10px !important;
-          padding: 6px !important;
-          overflow: hidden !important;
-          max-height: 230px !important;
-        }
       `}</style>
-        <div style={{ position: "absolute", top: "8px", left: "12px", display: "flex", flexDirection: "column", gap: "5px", pointerEvents: "auto", zIndex: 10001 }}>
+
+      {/* BARRAS SUPERIORES + BOTONES FULL Y CHAT */}
+      <div style={{ position: "absolute", top: "8px", left: "12px", display: "flex", flexDirection: "column", gap: "5px", pointerEvents: "auto", zIndex: 10001 }}>
         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
           <div style={{ width: "108px", height: "14px", background: "rgba(0,0,0,0.75)", border: "1px solid #d4af37", borderRadius: "8px", overflow: "hidden", position: "relative" }}>
             <div style={{ width: `${hpPct}%`, height: "100%", background: "#c62828" }} />
@@ -295,24 +285,80 @@ export default function MobileControls({
           <button type="button" onClick={toggleFullscreen} style={{ padding: "4px 10px", borderRadius: "14px", background: "rgba(15, 20, 28, 0.85)", border: "1.5px solid #d4af37", color: "#f5d77f", fontSize: "10px", fontWeight: "bold" }}>
             {isFullscreen ? "✕ Salir" : "⛶ Full"}
           </button>
+          <button type="button" onClick={() => setShowChat((c) => !c)} style={{ padding: "4px 10px", borderRadius: "14px", background: showChat ? "rgba(35, 75, 145, 0.92)" : "rgba(15, 20, 28, 0.85)", border: "1.5px solid #d4af37", color: "#fff", fontSize: "10px", fontWeight: "bold" }}>
+            {showChat ? "✕ Chat" : "💬 Chat"}
+          </button>
         </div>
       </div>
 
+      {/* BOTON MAPA ARRIBA A LA DERECHA + MINIMAPA EXPANDIBLE */}
       <div style={{ position: "absolute", top: "10px", right: "14px", display: "flex", gap: "6px", pointerEvents: "auto", zIndex: 10003 }}>
-        {drawerOpen ? (
-          <button type="button" onClick={() => setIsFullscreen((e) => !e)} style={{ padding: "7px 10px", borderRadius: "18px", background: "rgba(35, 75, 145, 0.92)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
-            🔍 Expandir
+        {showMiniMap ? (
+          <button type="button" onClick={() => setMapExpanded((e) => !e)} style={{ padding: "7px 10px", borderRadius: "18px", background: "rgba(35, 75, 145, 0.92)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
+            {mapExpanded ? "🔍 Achicar" : "🔍 Expandir"}
           </button>
         ) : null}
-        <button type="button" onClick={() => setDrawerOpen((p) => !p)} style={{ padding: "7px 12px", borderRadius: "18px", background: drawerOpen ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
-          {drawerOpen ? "✕ Cerrar" : "🗺️ Mapa"}
+        <button type="button" onClick={() => setShowMiniMap((m) => !m)} style={{ padding: "7px 12px", borderRadius: "18px", background: showMiniMap ? "rgba(180, 125, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", border: "2px solid #f0c24b", color: "#fff", fontSize: "11px", fontWeight: "bold" }}>
+          {showMiniMap ? "✕ Cerrar" : "🗺️ Mapa"}
         </button>
       </div>
 
+      {/* VENTANA SOLO DEL MINIMAPA CON TU UBICACION */}
+      {showMiniMap ? (
+        <div
+          style={{
+            position: "fixed",
+            top: mapExpanded ? "50%" : "48px",
+            left: mapExpanded ? "50%" : "auto",
+            right: mapExpanded ? "auto" : "14px",
+            transform: mapExpanded ? "translate(-50%, -50%) scale(2.1)" : "none",
+            background: "rgba(15, 20, 28, 0.94)",
+            border: "2px solid #f0c24b",
+            borderRadius: "10px",
+            padding: "6px",
+            pointerEvents: "auto",
+            zIndex: 10004,
+            textAlign: "center"
+          }}
+        >
+          <div style={{ fontSize: "9px", color: "#f5d77f", fontWeight: "bold", marginBottom: "4px" }}>
+            {mapName || `Mapa ${mapNumber}`} {user.pos ? `(${user.pos.x}, ${user.pos.y})` : ""}
+          </div>
+          <div
+            style={{
+              width: "100px",
+              height: "100px",
+              margin: "0 auto",
+              position: "relative",
+              backgroundImage: mapNumber ? `url('/static/imgs_mapas/${mapNumber}.png')` : "none",
+              backgroundSize: "100px 100px",
+              border: "1px solid #888"
+            }}
+          >
+            {user.pos ? (
+              <div
+                style={{
+                  position: "absolute",
+                  top: `${user.pos.y - 2}px`,
+                  left: `${user.pos.x - 2}px`,
+                  width: "5px",
+                  height: "5px",
+                  borderRadius: "50%",
+                  background: "#ff1744",
+                  border: "1px solid #fff"
+                }}
+              />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {/* JOYSTICK ANALOGICO IZQUIERDO */}
       <div ref={baseRef} onTouchStart={onJoyTouchStart} onTouchMove={onJoyTouchMove} onTouchEnd={onJoyTouchEnd} onTouchCancel={resetJoystick} style={{ position: "absolute", left: "24px", bottom: "24px", width: "126px", height: "126px", borderRadius: "50%", background: "rgba(15, 20, 28, 0.52)", border: "2px solid rgba(212, 175, 55, 0.65)", pointerEvents: "auto", touchAction: "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "radial-gradient(circle, rgba(240,194,75,0.9), rgba(145,105,25,0.85))", border: "2px solid #fff3c4", transform: `translate(${stickPos.x}px, ${stickPos.y}px)` }} />
       </div>
 
+      {/* BOTONES INFERIORES: MEDITAR + ABRIR PUERTAS + AUTO-POTEO SEPARADO UN RENGLON A LA DERECHA */}
       <div style={{ position: "absolute", right: "225px", bottom: "18px", display: "flex", alignItems: "center", gap: "12px", pointerEvents: "auto" }}>
         <div {...tapBtn(meditar)} style={circleStyle(48)}>🧘<span style={{ fontSize: "8px" }}>Meditar</span></div>
         <div {...tapBtn(usar)} style={circleStyle(48)}>🚪<span style={{ fontSize: "8px" }}>Abrir</span></div>
@@ -320,52 +366,3 @@ export default function MobileControls({
           onTouchStart={(e) => { e.preventDefault(); setAutoPot((p) => !p); }}
           onClick={() => setAutoPot((p) => !p)}
           style={circleStyle(48, {
-            marginLeft: "18px",
-            backgroundColor: autoPot ? "rgba(180, 30, 30, 0.92)" : "rgba(15, 20, 28, 0.85)",
-            border: autoPot ? "2px solid #ff8a8a" : "2px solid rgba(212, 175, 55, 0.85)"
-          })}
-        >
-          🧪<span style={{ fontSize: "8px" }}>{autoPot ? "Pot ON" : "Auto-Pot"}</span>
-        </div>
-      </div>
-
-      <div style={{ position: "absolute", right: "16px", bottom: "16px", width: "198px", height: "198px", pointerEvents: "auto" }}>
-        <div style={{ position: "absolute", top: "-22px", left: "-6px", display: "flex", borderRadius: "12px", overflow: "hidden", border: "1.5px solid #f0c24b", zIndex: 10002 }}>
-          <button type="button" onTouchStart={(e) => { e.preventDefault(); setWheelMode("spells"); }} onClick={() => setWheelMode("spells")} style={{ padding: "4px 8px", border: "none", background: wheelMode === "spells" ? "rgba(35, 75, 145, 0.95)" : "rgba(15, 20, 28, 0.85)", color: "#fff", fontSize: "10px", fontWeight: "bold" }}>
-            🔮 Hechizos
-          </button>
-          <button type="button" onTouchStart={(e) => { e.preventDefault(); setWheelMode("items"); }} onClick={() => setWheelMode("items")} style={{ padding: "4px 8px", border: "none", borderLeft: "1px solid #f0c24b", background: wheelMode === "items" ? "rgba(145, 95, 25, 0.95)" : "rgba(15, 20, 28, 0.85)", color: "#fff", fontSize: "10px", fontWeight: "bold" }}>
-            🎒 Objetos
-          </button>
-        </div>
-
-        {slots.map((slot, idx) => {
-          const imgUrl = getSlotImage(slot);
-          return (
-            <div
-              key={slot}
-              onTouchStart={(e) => { e.preventDefault(); triggerSlot(slot); }}
-              onClick={() => triggerSlot(slot)}
-              style={circleStyle(50, {
-                position: "absolute",
-                ...arcPositions[idx],
-                backgroundImage: imgUrl ? `url('${imgUrl}')` : "none",
-                backgroundSize: "34px 34px",
-                backgroundRepeat: "no-repeat",
-                backgroundPosition: "center"
-              })}
-            >
-              {!imgUrl ? <span style={{ fontSize: "9px", color: "#bbb" }}>{slot}</span> : null}
-            </div>
-          );
-        })}
-
-        <div {...tapBtn(atacar)} style={circleStyle(80, { position: "absolute", right: "14px", bottom: "14px", background: "radial-gradient(circle, rgba(165,35,25,0.9), rgba(45,12,10,0.94))", border: "3px solid #f0c24b", fontSize: "26px" })}>
-          👊
-          <span style={{ fontSize: "10px" }}>Atacar</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-    
