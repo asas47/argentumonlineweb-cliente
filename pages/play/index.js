@@ -1634,6 +1634,5 @@ class Home extends React.Component {
   onSelectItem={(slot) => {
     this.selectItem(slot);
     if (this.game && this.game.useItem) this.game.useItem(slot);
-
-  onSelectSpell={(slot) => this.selectSpell(slot)}
+      onSelectSpell={(slot) => this.selectSpell(slot)}
 />
