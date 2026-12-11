@@ -366,3 +366,14 @@ export default function MobileControls({
           onTouchStart={(e) => { e.preventDefault(); setAutoPot((p) => !p); }}
           onClick={() => setAutoPot((p) => !p)}
           style={circleStyle(48, {
+          background: autoPot ? "rgba(35, 125, 55, 0.95)" : "rgba(15, 20, 28, 0.82)",
+          borderColor: autoPot ? "#8cff9b" : "#d4af37"
+        })}
+        >
+          🧪
+          <span style={{ fontSize: "8px" }}>{autoPot ? "Auto ON" : "Auto POT"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
