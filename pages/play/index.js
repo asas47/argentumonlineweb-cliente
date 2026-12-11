@@ -1635,6 +1635,7 @@ class Home extends React.Component {
     this.selectItem(slot);
     if (this.game && this.game.useItem) this.game.useItem(slot);
   }}
+  onSelectSpell={(slot) => this.selectSpell(slot)}
 />
             </React.Fragment>
         );
@@ -1642,3 +1643,4 @@ class Home extends React.Component {
 }
 
 export default Home;
+
