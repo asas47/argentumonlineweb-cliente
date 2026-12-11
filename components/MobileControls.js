@@ -28,7 +28,10 @@ export default function MobileControls({
   const [mapExpanded, setMapExpanded] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [stickPos, setStickPos] = useState({ x: 0, y: 0 });
+  const [wheelOffset, setWheelOffset] = useState(0);
+  const [wheelRotation, setWheelRotation] = useState(0);
 
+  const wheelDragRef = useRef({ lastAngle: null, accumulated: 0 });
   const baseRef = useRef(null);
   const touchIdRef = useRef(null);
   const activeDirRef = useRef(null);
@@ -186,15 +189,18 @@ export default function MobileControls({
 
   const userSpells = user.spells || {};
   const userItems = user.items || {};
-  const slots = Array.of(1, 2, 3, 4, 5);
-
-  const arcPositions = [
-    { bottom: "6px", left: "10px" },
-    { bottom: "62px", left: "0px" },
-    { top: "18px", left: "34px" },
-    { top: "0px", left: "92px" },
-    { top: "24px", right: "4px" }
-  ];
+  const inventorySlots = Array.from({ length: 21 }, (_, i) => i + 1).filter(
+    (slot) => userItems[slot]
+  );
+  const spellSlots = Array.from({ length: 28 }, (_, i) => i + 1).filter(
+    (slot) => userSpells[slot]
+  );
+  const availableSlots = wheelMode === "spells" ? spellSlots : inventorySlots;
+  const visibleWheelCount = Math.min(5, availableSlots.length);
+  const visibleWheelSlots = Array.from({ length: visibleWheelCount }, (_, i) => {
+    if (!availableSlots.length) return null;
+    return availableSlots[(i + wheelOffset + availableSlots.length) % availableSlots.length];
+  });
 
   const getSlotImage = (slot) => {
     if (wheelMode === "spells") {
@@ -211,11 +217,54 @@ export default function MobileControls({
   const triggerSlot = (slot) => {
     if (wheelMode === "spells") {
       if (onSelectSpell) onSelectSpell(slot);
-    } else {
-      if (onSelectItem) onSelectItem(slot);
-      dispatchKey("keydown", equipar);
-      dispatchKey("keyup", equipar);
+    } else if (onSelectItem) {
+      // index.js performs the normal item-use action in its callback.
+      onSelectItem(slot);
     }
+  };
+
+  const wheelPointerDown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    wheelDragRef.current.lastAngle = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+    wheelDragRef.current.accumulated = 0;
+  };
+
+  const wheelPointerMove = (e) => {
+    if (wheelDragRef.current.lastAngle === null) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI;
+    let delta = angle - wheelDragRef.current.lastAngle;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    wheelDragRef.current.lastAngle = angle;
+    wheelDragRef.current.accumulated += delta;
+    setWheelRotation((value) => value + delta);
+
+    while (wheelDragRef.current.accumulated >= 55) {
+      wheelDragRef.current.accumulated -= 55;
+      setWheelOffset((value) => value + 1);
+    }
+    while (wheelDragRef.current.accumulated <= -55) {
+      wheelDragRef.current.accumulated += 55;
+      setWheelOffset((value) => value - 1);
+    }
+  };
+
+  const wheelPointerUp = () => {
+    wheelDragRef.current.lastAngle = null;
+    wheelDragRef.current.accumulated = 0;
+  };
+
+  const changeWheelMode = (mode) => {
+    setWheelMode(mode);
+    setWheelOffset(0);
+    setWheelRotation(0);
   };
 
   const mapZoom = typeof window !== "undefined" ? Math.max(window.innerWidth / 544, window.innerHeight / 544) : 1.1;
@@ -356,6 +405,108 @@ export default function MobileControls({
       {/* JOYSTICK ANALOGICO IZQUIERDO */}
       <div ref={baseRef} onTouchStart={onJoyTouchStart} onTouchMove={onJoyTouchMove} onTouchEnd={onJoyTouchEnd} onTouchCancel={resetJoystick} style={{ position: "absolute", left: "24px", bottom: "24px", width: "126px", height: "126px", borderRadius: "50%", background: "rgba(15, 20, 28, 0.52)", border: "2px solid rgba(212, 175, 55, 0.65)", pointerEvents: "auto", touchAction: "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ width: "52px", height: "52px", borderRadius: "50%", background: "radial-gradient(circle, rgba(240,194,75,0.9), rgba(145,105,25,0.85))", border: "2px solid #fff3c4", transform: `translate(${stickPos.x}px, ${stickPos.y}px)` }} />
+      </div>
+
+      {/* RUEDA GIRATORIA DE OBJETOS Y HECHIZOS */}
+      <div
+        style={{
+          position: "absolute",
+          right: "14px",
+          bottom: "112px",
+          width: "190px",
+          height: "190px",
+          pointerEvents: "auto",
+          zIndex: 10005,
+          touchAction: "none",
+          userSelect: "none"
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "center", gap: "4px", marginBottom: "5px" }}>
+          <button
+            type="button"
+            onClick={() => changeWheelMode("spells")}
+            style={{ padding: "5px 9px", borderRadius: "14px 0 0 14px", border: "2px solid #d4af37", background: wheelMode === "spells" ? "#2456a6" : "rgba(15,20,28,.9)", color: "white", fontSize: "10px", fontWeight: "bold" }}
+          >
+            🔮 Hechizos
+          </button>
+          <button
+            type="button"
+            onClick={() => changeWheelMode("items")}
+            style={{ padding: "5px 9px", borderRadius: "0 14px 14px 0", border: "2px solid #d4af37", background: wheelMode === "items" ? "#2456a6" : "rgba(15,20,28,.9)", color: "white", fontSize: "10px", fontWeight: "bold" }}
+          >
+            🎒 Objetos
+          </button>
+        </div>
+        <div
+          onPointerDown={wheelPointerDown}
+          onPointerMove={wheelPointerMove}
+          onPointerUp={wheelPointerUp}
+          onPointerCancel={wheelPointerUp}
+          onLostPointerCapture={wheelPointerUp}
+          style={{
+            position: "relative",
+            width: "178px",
+            height: "158px",
+            margin: "0 auto",
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(45,38,24,.72) 0%, rgba(8,12,18,.72) 68%, rgba(212,175,55,.18) 69%, rgba(8,12,18,.7) 74%)",
+            border: "2px solid rgba(212,175,55,.85)",
+            boxShadow: "0 2px 10px rgba(0,0,0,.8)",
+            transform: `rotate(${wheelRotation}deg)`,
+            touchAction: "none",
+            overflow: "visible"
+          }}
+        >
+          {visibleWheelSlots.map((slot, index) => {
+            const angle = -90 + (360 / Math.max(visibleWheelCount, 1)) * index;
+            const item = wheelMode === "items" ? userItems[slot] : null;
+            const image = getSlotImage(slot);
+            return (
+              <button
+                key={`${wheelMode}-${slot}`}
+                type="button"
+                onClick={() => triggerSlot(slot)}
+                title={wheelMode === "items" ? `Objeto ${slot}` : `Hechizo ${slot}`}
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: "50%",
+                  width: "43px",
+                  height: "43px",
+                  marginLeft: "-21.5px",
+                  marginTop: "-21.5px",
+                  transform: `rotate(${angle}deg) translateY(-57px) rotate(${-angle - wheelRotation}deg)`,
+                  borderRadius: "50%",
+                  border: "2px solid #e4c15b",
+                  background: "rgba(17,22,31,.96)",
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 2px 7px rgba(0,0,0,.8)",
+                  padding: "3px",
+                  touchAction: "manipulation"
+                }}
+              >
+                {image ? (
+                  <img src={image} alt="" draggable="false" style={{ width: "30px", height: "30px", objectFit: "contain", imageRendering: "pixelated" }} />
+                ) : (
+                  <span style={{ fontSize: "17px" }}>{wheelMode === "spells" ? "✨" : "📦"}</span>
+                )}
+                {item && item.cant > 1 ? (
+                  <span style={{ position: "absolute", right: "-2px", bottom: "-3px", fontSize: "9px", color: "#fff", background: "#9b261e", borderRadius: "8px", padding: "1px 3px" }}>{item.cant}</span>
+                ) : null}
+              </button>
+            );
+          })}
+          <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", textAlign: "center", color: "#f5d77f", fontSize: "9px", fontWeight: "bold", pointerEvents: "none", textShadow: "1px 1px 2px #000" }}>
+            {availableSlots.length ? `${wheelOffset >= 0 ? (wheelOffset % availableSlots.length) + 1 : ((wheelOffset % availableSlots.length) + availableSlots.length) + 1}/${availableSlots.length}` : "Vacío"}
+            <div style={{ color: "#fff", fontSize: "8px", marginTop: "2px" }}>GIRÁ</div>
+          </div>
+        </div>
+        <div style={{ textAlign: "center", color: "#fff", fontSize: "8px", textShadow: "1px 1px 2px #000", marginTop: "2px" }}>
+          Arrastrá el dedo para girar
+        </div>
       </div>
 
       {/* BOTONES INFERIORES: MEDITAR + ABRIR PUERTAS + AUTO-POTEO SEPARADO UN RENGLON A LA DERECHA */}
