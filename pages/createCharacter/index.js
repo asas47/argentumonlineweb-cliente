@@ -33,6 +33,8 @@ class CreateCharacter extends React.Component {
 
         this.state = {
             idClaseSelected: 1,
+            name: "",
+            creating: false,
             idRazaSelected: 1,
             idGeneroSelected: 1,
             idHeadSelected: 1,
@@ -161,11 +163,10 @@ class CreateCharacter extends React.Component {
     prevClase = async () => {
         let { idClaseSelected, character } = this.state;
 
-        if (idClaseSelected > 1) {
-            idClaseSelected--;
-            if (idClaseSelected == 5) {
-                idClaseSelected--;
-            }
+        const allowedClasses = [1, 2, 3, 4, 8, 9];
+        const currentIndex = allowedClasses.indexOf(idClaseSelected);
+        if (currentIndex > 0) {
+            idClaseSelected = allowedClasses[currentIndex - 1];
 
             if (idClaseSelected == clases.cazador) {
                 character.idWeapon = 40;
@@ -186,11 +187,10 @@ class CreateCharacter extends React.Component {
     nextClase = async () => {
         let { idClaseSelected, character } = this.state;
 
-        if (idClaseSelected < 9) {
-            idClaseSelected++;
-            if (idClaseSelected == 5) {
-                idClaseSelected++;
-            }
+        const allowedClasses = [1, 2, 3, 4, 8, 9];
+        const currentIndex = allowedClasses.indexOf(idClaseSelected);
+        if (currentIndex < allowedClasses.length - 1) {
+            idClaseSelected = allowedClasses[currentIndex + 1];
 
             if (idClaseSelected == clases.cazador) {
                 character.idWeapon = 40;
@@ -342,6 +342,40 @@ class CreateCharacter extends React.Component {
         }
     };
 
+    handleNameChange = event => {
+        this.setState({ name: event.target.value });
+    };
+
+    createCharacter = async () => {
+        const { name, idClaseSelected, idRazaSelected, idGeneroSelected, character } = this.state;
+        const { account } = this.props;
+        if (!account || !account.accountId) return alert("Tenés que iniciar sesión para crear un personaje.");
+        if (!name.trim()) return alert("Ingresá un nombre para tu personaje.");
+
+        this.setState({ creating: true });
+        try {
+            const result = await fetchUrl("/character", {
+                method: "POST",
+                credentials: "include",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: name.trim(), idClase: idClaseSelected, idRaza: idRazaSelected,
+                    idGenero: idGeneroSelected, idHead: character.idHead, idBody: character.idBody
+                })
+            });
+            if (result.error) {
+                alert(result.message || "No se pudo crear el personaje.");
+                return;
+            }
+            alert("¡Personaje creado correctamente!");
+            routerPush("/");
+        } catch (error) {
+            alert("No se pudo conectar con el servidor. Intentá nuevamente.");
+        } finally {
+            this.setState({ creating: false });
+        }
+    };
+
     render() {
         const { initsLoaded, userAgent } = this.props;
         const { nameClase, nameRaza, nameGenero } = this.state;
@@ -367,6 +401,9 @@ class CreateCharacter extends React.Component {
                                         type="text"
                                         className={style.input_text}
                                         id="name"
+                                        value={this.state.name}
+                                        onChange={this.handleNameChange}
+                                        maxLength={16}
                                     />
                                     <div className={style.canvasCharacter}>
                                         <FontAwesomeIcon
@@ -408,7 +445,7 @@ class CreateCharacter extends React.Component {
                                             className={style.input_text}
                                             id="clase"
                                             disabled=""
-                                            defaultValue={nameClase}
+                                            value={nameClase}
                                         />
                                         <FontAwesomeIcon
                                             icon={faAngleRight}
@@ -434,7 +471,7 @@ class CreateCharacter extends React.Component {
                                             type="text"
                                             className={style.input_text}
                                             id="raza"
-                                            defaultValue={nameRaza}
+                                            value={nameRaza}
                                             disabled=""
                                         />
                                         <FontAwesomeIcon
@@ -461,7 +498,7 @@ class CreateCharacter extends React.Component {
                                             type="text"
                                             className={style.input_text}
                                             id="genero"
-                                            defaultValue={nameGenero}
+                                            value={nameGenero}
                                             disabled=""
                                         />
                                         <FontAwesomeIcon
@@ -492,7 +529,7 @@ class CreateCharacter extends React.Component {
                                 </div>
                             </div>
 
-                            <button>Crear personaje</button>
+                            <button onClick={this.createCharacter} disabled={this.state.creating}>{this.state.creating ? "Creando..." : "Crear personaje"}</button>
                         </div>
                     </div>
                 </div>

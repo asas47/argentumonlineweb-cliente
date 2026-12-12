@@ -27,7 +27,7 @@ class Header extends React.Component {
             charactersPvP: pvpChars,
             typeGame: "PvE",
             loadCharacters: false,
-            buttonCreatePj: "Creación deshabilitada"
+            buttonCreatePj: "Crear Personaje"
         };
 
         this.canvasCharacter = [];
@@ -70,10 +70,7 @@ class Header extends React.Component {
     changeTypeGame = async typeGame => {
         await this.setState({
             typeGame: typeGame,
-            buttonCreatePj:
-                typeGame === "PvP"
-                    ? "Crear Personaje"
-                    : "Creación deshabilitada"
+            buttonCreatePj: "Crear Personaje"
         });
 
         this.renderCharacters();

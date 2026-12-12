@@ -47,7 +47,7 @@ self.razas = {
 self.nameRazas = [];
 self.nameRazas[self.razas.humano] = "Humano";
 self.nameRazas[self.razas.elfo] = "Elfo";
-self.nameRazas[self.razas.elfoDrow] = "Elfo Drow";
+self.nameRazas[self.razas.elfoDrow] = "Elfo oscuro";
 self.nameRazas[self.razas.enano] = "Enano";
 self.nameRazas[self.razas.gnomo] = "Gnomo";
 
